@@ -1,0 +1,229 @@
+<!-- ============================================================
+     3D FLOATING AVATAR — Drop this into your hero section
+     Replace "avatar.png" with your transparent PNG filename
+     ============================================================ -->
+
+<!-- HTML SNIPPET -->
+<div class="avatar-container" id="avatarContainer">
+  <div class="avatar-glow-ring"></div>
+  <div class="avatar-scene" id="avatarScene">
+    <div class="avatar" id="avatar">
+      <img src="avatar.png" alt="Avatar" class="avatar-img"/>
+    </div>
+  </div>
+  <div class="avatar-shadow"></div>
+</div>
+
+
+<!-- ============================================================
+     COMPLETE CSS — Paste into your stylesheet
+     ============================================================ -->
+<style>
+
+/* ── Container ── */
+.avatar-container {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 340px;
+  height: 380px;
+  margin: 0 auto;
+
+  /* Perspective for the whole container */
+  perspective: 900px;
+  perspective-origin: center center;
+}
+
+/* ── Ambient glow ring behind avatar ── */
+.avatar-glow-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+
+  /* Blue/purple modern SaaS glow */
+  background: radial-gradient(
+    ellipse at center,
+    rgba(100, 120, 255, 0.18) 0%,
+    rgba(160, 80, 255, 0.10) 45%,
+    transparent 72%
+  );
+  filter: blur(18px);
+  pointer-events: none;
+  z-index: 0;
+
+  /* Pulse breathe animation */
+  animation: glowPulse 4s ease-in-out infinite;
+}
+
+@keyframes glowPulse {
+  0%, 100% { opacity: 0.7; transform: translate(-50%, -50%) scale(1); }
+  50%       { opacity: 1;   transform: translate(-50%, -50%) scale(1.08); }
+}
+
+/* ── 3D scene wrapper — this is what rotates ── */
+.avatar-scene {
+  position: relative;
+  z-index: 1;
+  transform-style: preserve-3d;
+  transition: transform 0.12s ease-out;
+  will-change: transform;
+
+  /* Default subtle lean */
+  transform: perspective(900px) rotateX(2deg) rotateY(0deg);
+}
+
+/* ── Avatar card — floating animation lives here ── */
+.avatar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 28px;
+  padding: 0;
+  background: transparent; /* No background — uses transparent PNG */
+  transform-style: preserve-3d;
+  animation: float 5s ease-in-out infinite;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+              filter 0.3s ease;
+
+  /* Soft multi-layer drop shadow for 3D depth */
+  filter:
+    drop-shadow(0 40px 70px rgba(0, 0, 0, 0.55))
+    drop-shadow(0  8px 20px rgba(100, 120, 255, 0.15))
+    drop-shadow(0 -4px 16px rgba(160,  80, 255, 0.08));
+}
+
+/* ── Hover: tilt + scale ── */
+.avatar-container:hover .avatar {
+  transform: scale(1.04);
+  filter:
+    drop-shadow(0 55px 90px rgba(0, 0, 0, 0.65))
+    drop-shadow(0 12px 28px rgba(100, 120, 255, 0.25))
+    drop-shadow(0 -6px 20px rgba(160,  80, 255, 0.14));
+}
+
+/* ── The actual image ── */
+.avatar-img {
+  width: 280px;
+  height: auto;
+  display: block;
+  object-fit: contain;
+  border-radius: 0;
+  background: transparent;
+
+  /* Crisp rendering */
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: crisp-edges;
+}
+
+/* ── Ground shadow beneath avatar ── */
+.avatar-shadow {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 180px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(80, 60, 200, 0.22) 0%,
+    transparent 70%
+  );
+  filter: blur(10px);
+  pointer-events: none;
+  z-index: 0;
+  animation: shadowPulse 5s ease-in-out infinite;
+}
+
+@keyframes shadowPulse {
+  0%, 100% { opacity: 0.6; transform: translateX(-50%) scaleX(1);   }
+  50%       { opacity: 0.9; transform: translateX(-50%) scaleX(0.88); }
+}
+
+/* ── Float keyframes ── */
+@keyframes float {
+  0%,  100% { transform: translateY(0px);   }
+  50%        { transform: translateY(-16px); }
+}
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .avatar-container {
+    width: 260px;
+    height: 300px;
+  }
+  .avatar-img {
+    width: 220px;
+  }
+  .avatar-glow-ring {
+    width: 220px;
+    height: 220px;
+  }
+}
+
+</style>
+
+
+<!-- ============================================================
+     JAVASCRIPT — Mouse parallax / 3D tilt on mouse move
+     Paste before </body>
+     ============================================================ -->
+<script>
+(function () {
+  var container = document.getElementById("avatarContainer");
+  var scene     = document.getElementById("avatarScene");
+  if (!container || !scene) return;
+
+  var curX = 2, curY = 0;   // start at subtle default lean
+  var tarX = 2, tarY = 0;
+  var maxTilt = 18;          // max degrees of tilt
+  var rafId;
+
+  /* On mouse move anywhere on page */
+  document.addEventListener("mousemove", function (e) {
+    var r  = container.getBoundingClientRect();
+    var cx = r.left + r.width  / 2;
+    var cy = r.top  + r.height / 2;
+
+    var dx = e.clientX - cx;
+    var dy = e.clientY - cy;
+
+    /* Normalise to -1…+1 based on viewport size */
+    var nx = dx / (window.innerWidth  / 2);
+    var ny = dy / (window.innerHeight / 2);
+
+    nx = Math.max(-1, Math.min(1, nx));
+    ny = Math.max(-1, Math.min(1, ny));
+
+    tarY =  nx * maxTilt;        /* left/right tilt */
+    tarX = -ny * maxTilt * 0.6; /* up/down tilt (softer) */
+  });
+
+  /* Reset smoothly when mouse leaves window */
+  document.addEventListener("mouseleave", function () {
+    tarX = 2; tarY = 0;
+  });
+
+  /* Smooth lerp loop */
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  function tick() {
+    curX = lerp(curX, tarX, 0.07);
+    curY = lerp(curY, tarY, 0.07);
+    scene.style.transform =
+      "perspective(900px)" +
+      " rotateX(" + curX.toFixed(3) + "deg)" +
+      " rotateY(" + curY.toFixed(3) + "deg)";
+    rafId = requestAnimationFrame(tick);
+  }
+
+  tick();
+})();
+</script>
